@@ -40,7 +40,7 @@ All rules live in `packages/shared/src/roles.ts` and are enforced on the server 
 - IDs in URLs are untrusted. A board or workspace the caller can't see returns **404**, never 403, so it can't be probed. 403 means "you can see this but not do that".
 - **Join links** (`Workspace.joinToken`, 24 random bytes) work like a meeting link with a waiting room. Holding one only lets a signed-in person create a `JoinRequest`; an owner or admin must admit them, choosing the role. Turning the link off clears the token; turning it on issues a new one. A board ID carried in the link is kept only if the board belongs to that workspace; admitting someone from a private board's link also grants them that board. Requesters can see only their own request, and the waiting-room screen polls it every 3 s.
 - Share links use 24 random bytes (base64url) and are replaced each time sharing is re-enabled. Invitation tokens are 32 random bytes, stored only as SHA-256 hashes, valid for 7 days, and usable only by the invited email.
-- Rate limits are per signed-in user, or per IP on public routes (`UserThrottlerGuard`). Counters are stored in Postgres (`RateLimit` table, `PostgresThrottlerStorage`) so they hold across serverless instances.
+- Rate limits are per signed-in user, or per IP on public routes (`RateLimitGuard`, with `@RateLimit` per route and `@SkipRateLimit` for health). Counters are stored in Postgres (`RateLimit` table, `RateLimitStore`) so they hold across serverless instances.
 - On Vercel the API runs as one function (`apps/api/api/index.js` → `src/serverless.ts`) that builds the Nest app once per instance; `src/main.ts` is the long-running server entry for local dev and Docker.
 
 ## Canvas, persistence and realtime

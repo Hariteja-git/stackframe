@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
+import { RateLimit } from "../common/rate-limit/rate-limit.decorator.js";
 import type { UserProfile } from "@stackframe/database";
 import {
   acceptInvitationSchema,
@@ -37,7 +37,7 @@ export class WorkspacesController {
   }
 
   @Post("workspaces")
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RateLimit({ limit: 10, ttl: 60_000 })
   create(@CurrentUser() user: UserProfile, @Body(zod(createWorkspaceSchema)) body: z.infer<typeof createWorkspaceSchema>) {
     return this.workspaces.create(user, body);
   }
@@ -108,7 +108,7 @@ export class WorkspacesController {
   }
 
   @Post("workspaces/:workspaceId/invitations")
-  @Throttle({ default: { limit: 20, ttl: 60 * 60_000 } })
+  @RateLimit({ limit: 20, ttl: 60 * 60_000 })
   invite(
     @CurrentUser() user: UserProfile,
     @Param("workspaceId", zod(idSchema)) id: string,
@@ -129,13 +129,13 @@ export class WorkspacesController {
 
   @Public()
   @Get("invitations/:token")
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, ttl: 60_000 })
   preview(@Param("token", zod(tokenParam)) token: string) {
     return this.workspaces.previewInvitation(token);
   }
 
   @Post("invitations/accept")
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RateLimit({ limit: 10, ttl: 60_000 })
   accept(@CurrentUser() user: UserProfile, @Body(zod(acceptInvitationSchema)) body: z.infer<typeof acceptInvitationSchema>) {
     return this.workspaces.acceptInvitation(user, body.token);
   }

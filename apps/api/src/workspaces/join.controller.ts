@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put } from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
+import { RateLimit } from "../common/rate-limit/rate-limit.decorator.js";
 import type { UserProfile } from "@stackframe/database";
 import { admitJoinRequestSchema, idSchema, joinLinkSettingsSchema, joinRequestSchema } from "@stackframe/shared";
 import { z } from "zod";
@@ -20,7 +20,7 @@ export class JoinController {
   }
 
   @Put("workspaces/:workspaceId/join-link")
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @RateLimit({ limit: 20, ttl: 60_000 })
   setLink(
     @CurrentUser() user: UserProfile,
     @Param("workspaceId", zod(idSchema)) id: string,
@@ -57,13 +57,13 @@ export class JoinController {
 
   @Public()
   @Get("join/:token")
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, ttl: 60_000 })
   preview(@Param("token", zod(tokenParam)) token: string) {
     return this.join.preview(token);
   }
 
   @Post("join/:token")
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RateLimit({ limit: 10, ttl: 60_000 })
   request(
     @CurrentUser() user: UserProfile,
     @Param("token", zod(tokenParam)) token: string,
@@ -74,7 +74,7 @@ export class JoinController {
 
   /** Polled by the waiting room screen. */
   @Get("join-requests/:requestId")
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @RateLimit({ limit: 120, ttl: 60_000 })
   mine(@CurrentUser() user: UserProfile, @Param("requestId", zod(idSchema)) requestId: string) {
     return this.join.mine(user.id, requestId);
   }

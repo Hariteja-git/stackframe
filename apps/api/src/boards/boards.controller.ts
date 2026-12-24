@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Res } from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
+import { RateLimit } from "../common/rate-limit/rate-limit.decorator.js";
 import type { Response } from "express";
 import type { UserProfile } from "@stackframe/database";
 import {
@@ -39,7 +39,7 @@ export class BoardsController {
   }
 
   @Post("workspaces/:workspaceId/boards")
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, ttl: 60_000 })
   create(
     @CurrentUser() user: UserProfile,
     @Param("workspaceId", zod(idSchema)) workspaceId: string,
@@ -69,7 +69,7 @@ export class BoardsController {
   }
 
   @Put("boards/:boardId/document")
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @RateLimit({ limit: 120, ttl: 60_000 })
   saveDocument(
     @CurrentUser() user: UserProfile,
     @Param("boardId", zod(idSchema)) boardId: string,
@@ -80,7 +80,7 @@ export class BoardsController {
 
   /** Liveblocks auth endpoint: issues a room token scoped to the caller's board role. */
   @Post("boards/:boardId/liveblocks-auth")
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @RateLimit({ limit: 60, ttl: 60_000 })
   async liveblocksAuth(
     @CurrentUser() user: UserProfile,
     @Param("boardId", zod(idSchema)) boardId: string,
@@ -93,7 +93,7 @@ export class BoardsController {
   // ── Sharing & permissions ──
 
   @Put("boards/:boardId/share")
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @RateLimit({ limit: 20, ttl: 60_000 })
   share(
     @CurrentUser() user: UserProfile,
     @Param("boardId", zod(idSchema)) boardId: string,
@@ -104,7 +104,7 @@ export class BoardsController {
 
   @Public()
   @Get("share/:token")
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @RateLimit({ limit: 60, ttl: 60_000 })
   shared(@Param("token", zod(shareToken)) token: string) {
     return this.boards.shared(token);
   }
@@ -131,7 +131,7 @@ export class BoardsController {
   }
 
   @Post("boards/:boardId/snapshots")
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, ttl: 60_000 })
   createSnapshot(
     @CurrentUser() user: UserProfile,
     @Param("boardId", zod(idSchema)) boardId: string,
@@ -150,7 +150,7 @@ export class BoardsController {
   }
 
   @Post("boards/:boardId/snapshots/:snapshotId/restore")
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @RateLimit({ limit: 10, ttl: 60_000 })
   restore(
     @CurrentUser() user: UserProfile,
     @Param("boardId", zod(idSchema)) boardId: string,
@@ -167,7 +167,7 @@ export class BoardsController {
   }
 
   @Post("boards/:boardId/comments")
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, ttl: 60_000 })
   createComment(
     @CurrentUser() user: UserProfile,
     @Param("boardId", zod(idSchema)) boardId: string,
@@ -177,7 +177,7 @@ export class BoardsController {
   }
 
   @Post("comments/:commentId/replies")
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @RateLimit({ limit: 30, ttl: 60_000 })
   reply(
     @CurrentUser() user: UserProfile,
     @Param("commentId", zod(idSchema)) commentId: string,
