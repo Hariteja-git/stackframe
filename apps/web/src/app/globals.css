@@ -1,0 +1,281 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@xyflow/react/dist/style.css";
+@import "@clerk/ui/themes/shadcn.css";
+
+/*
+ * Stackframe design tokens
+ * ─────────────────────────
+ * Drafting-paper neutrals (cool, slightly blue-grey) with one accent:
+ * marker yellow, used the way a highlighter is used on a printed diagram —
+ * selection, focus and the single most important action. Ink text always sits
+ * on top of marker, never the other way round.
+ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+  --font-heading: var(--font-bricolage);
+  --font-display: var(--font-bricolage);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-graphite: var(--graphite);
+  --color-pencil: var(--pencil);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-marker: var(--marker);
+  --color-marker-soft: var(--marker-soft);
+  --color-marker-deep: var(--marker-deep);
+  --color-success: var(--success);
+
+  --color-rel-calls: var(--rel-calls);
+  --color-rel-reads: var(--rel-reads);
+  --color-rel-writes: var(--rel-writes);
+  --color-rel-publishes: var(--rel-publishes);
+  --color-rel-consumes: var(--rel-consumes);
+  --color-rel-depends: var(--rel-depends);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  --shadow-lift: 0 1px 0 rgb(22 24 29 / 0.04), 0 2px 6px -2px rgb(22 24 29 / 0.12);
+  --shadow-float: 0 1px 0 rgb(22 24 29 / 0.04), 0 12px 32px -12px rgb(22 24 29 / 0.28), 0 0 0 1px rgb(22 24 29 / 0.06);
+}
+
+:root {
+  --paper: #f5f6f8;
+  --paper-deep: #eceef2;
+  --surface: #ffffff;
+  --ink: #16181d;
+  --graphite: #535a67;
+  --pencil: #8a919e;
+  --rule: #dce0e6;
+  --rule-strong: #c4cad3;
+  --marker: #ffd23f;
+  --marker-soft: #fff3c4;
+  --marker-deep: #b88a00;
+  --success: #0c8f6a;
+
+  --rel-calls: #16181d;
+  --rel-reads: #2f6feb;
+  --rel-writes: #0c8f6a;
+  --rel-publishes: #b35c00;
+  --rel-consumes: #7048e8;
+  --rel-depends: #8a919e;
+
+  /* shadcn semantic tokens mapped onto the palette */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --secondary: var(--paper-deep);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-deep);
+  --muted-foreground: var(--graphite);
+  --accent: var(--marker-soft);
+  --accent-foreground: var(--ink);
+  --destructive: #c92a2a;
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--ink);
+  --radius: 8px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss02", "tnum" 0;
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--ink);
+  }
+  /* Focus: an ink outline with a marker halo reads on paper, white and marker surfaces alike. */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--marker) 70%, transparent);
+    border-radius: 4px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Graph-paper: a fine 8px grid with a heavier 40px major rule. */
+  .graph-paper {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(to right, rgb(22 24 29 / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(22 24 29 / 0.055) 1px, transparent 1px),
+      linear-gradient(to right, rgb(22 24 29 / 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(22 24 29 / 0.025) 1px, transparent 1px);
+    background-size:
+      40px 40px,
+      40px 40px,
+      8px 8px,
+      8px 8px;
+  }
+
+  /* Graph-paper that fades out below the fold, for the landing hero. */
+  .graph-paper-fade {
+    position: relative;
+    isolation: isolate;
+  }
+  .graph-paper-fade::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(to right, rgb(22 24 29 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(22 24 29 / 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: linear-gradient(to bottom, black 0%, black 35%, transparent 85%);
+  }
+
+  .marker-underline {
+    background-image: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%);
+    background-repeat: no-repeat;
+  }
+
+  .code-value {
+    font-family: var(--font-mono);
+    font-size: 0.8125em;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ── React Flow theming ───────────────────────────────────────────────────── */
+
+.react-flow {
+  --xy-background-color: var(--paper);
+  --xy-node-border-radius: 8px;
+  --xy-edge-stroke: var(--rel-calls);
+  --xy-edge-stroke-selected: var(--ink);
+  --xy-connectionline-stroke: var(--ink);
+  --xy-handle-background-color: var(--surface);
+  --xy-handle-border-color: var(--ink);
+  --xy-selection-background-color: rgb(255 210 63 / 0.12);
+  --xy-selection-border: 1px dashed var(--marker-deep);
+  --xy-minimap-background-color: var(--surface);
+  --xy-minimap-mask-background-color: rgb(236 238 242 / 0.7);
+  --xy-minimap-node-background-color: var(--rule-strong);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-border-color: var(--rule);
+  --xy-attribution-background-color: transparent;
+  font-family: var(--font-plex-sans);
+}
+
+.react-flow__node {
+  /* Nodes draw their own chrome. */
+  border-radius: 0;
+}
+
+.react-flow__handle {
+  width: 9px;
+  height: 9px;
+  border-width: 1.5px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.react-flow__node:hover .react-flow__handle,
+.react-flow__node.selected .react-flow__handle,
+.react-flow.connecting .react-flow__handle {
+  opacity: 1;
+}
+.react-flow__handle.connectingto,
+.react-flow__handle.valid {
+  background: var(--marker);
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  filter: drop-shadow(0 0 3px rgb(255 210 63 / 0.95));
+}
+.react-flow__edge:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lift);
+}
+
+.react-flow__attribution {
+  font-size: 10px;
+  color: var(--pencil);
+}
+
+@keyframes edge-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.edge-animated {
+  animation: edge-flow 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-animated {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

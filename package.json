@@ -1,0 +1,31 @@
+{
+  "name": "stackframe",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Stackframe — where software takes shape.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run build -w @stackframe/shared && concurrently -n api,web -c yellow,cyan \"npm run dev -w @stackframe/api\" \"npm run dev -w @stackframe/web\"",
+    "build": "npm run build -w @stackframe/shared && npm run generate -w @stackframe/database && npm run build -w @stackframe/database && npm run build -w @stackframe/api && npm run build -w @stackframe/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e -w @stackframe/web",
+    "db:up": "docker compose up -d postgres",
+    "db:generate": "npm run generate -w @stackframe/database",
+    "db:migrate": "npm run migrate:dev -w @stackframe/database",
+    "db:deploy": "npm run migrate:deploy -w @stackframe/database",
+    "env:check": "node scripts/check-env.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "shadcn": "^4.24.1",
+    "typescript": "5.9.3"
+  }
+}

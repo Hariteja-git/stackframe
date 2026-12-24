@@ -1,0 +1,339 @@
+// Stackframe persistent data model.
+// Identity lives in Clerk; UserProfile caches profile fields keyed by the Clerk user id.
+// Live canvas state lives in Liveblocks; Board.document is the durable checkpoint.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WorkspaceType {
+  PERSONAL
+  TEAM
+  AGENCY
+  EDUCATION
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum BoardRole {
+  EDITOR
+  VIEWER
+}
+
+enum BoardVisibility {
+  WORKSPACE
+  PRIVATE
+}
+
+enum DecisionStatus {
+  PROPOSED
+  ACCEPTED
+  SUPERSEDED
+  REJECTED
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  /// Stable external identity reference (Clerk user id, or the dev-auth subject in test mode).
+  clerkId   String   @unique
+  email     String
+  name      String
+  imageUrl  String?
+  syncedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships         WorkspaceMember[]
+  invitationsSent     Invitation[]          @relation("InvitedBy")
+  invitationsAccepted Invitation[]          @relation("AcceptedBy")
+  workspacesCreated   Workspace[]
+  boardsCreated       Board[]
+  boardPermissions    BoardPermission[]
+  snapshots           BoardSnapshot[]
+  comments            Comment[]             @relation("CommentAuthor")
+  commentsResolved    Comment[]             @relation("CommentResolver")
+  replies             CommentReply[]
+  decisionsCreated    TechnicalDecision[]
+  decisionContribs    DecisionContributor[]
+  activities          Activity[]
+  notifications       Notification[]
+  joinRequests        JoinRequest[]         @relation("JoinRequester")
+  joinDecisions       JoinRequest[]         @relation("JoinDecider")
+
+  @@index([email])
+}
+
+model Workspace {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  type        WorkspaceType
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  /// Reusable join link ("waiting room"): anyone with it may ask to join; an admin admits them.
+  /// Null when the link is off. Replaced each time it's turned back on.
+  joinToken String? @unique
+
+  createdBy     UserProfile       @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  members       WorkspaceMember[]
+  invitations   Invitation[]
+  boards        Board[]
+  activities    Activity[]
+  notifications Notification[]
+  joinRequests  JoinRequest[]
+}
+
+enum JoinRequestStatus {
+  PENDING
+  ADMITTED
+  DENIED
+}
+
+/// Someone who opened a workspace's join link and is waiting to be let in.
+model JoinRequest {
+  id          String            @id @default(cuid())
+  workspaceId String
+  userId      String
+  /// The board the link pointed at, if any; admitted people are sent there.
+  boardId     String?
+  status      JoinRequestStatus @default(PENDING)
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      UserProfile  @relation("JoinRequester", fields: [userId], references: [id], onDelete: Cascade)
+  board     Board?       @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  decidedBy UserProfile? @relation("JoinDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId, status])
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id           String        @id @default(cuid())
+  workspaceId  String
+  email        String
+  role         WorkspaceRole
+  /// SHA-256 of the invitation token. The raw token is only ever shown once, to the inviter.
+  tokenHash    String        @unique
+  invitedById  String
+  acceptedById String?
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  expiresAt    DateTime
+  createdAt    DateTime      @default(now())
+
+  workspace  Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy  UserProfile  @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  acceptedBy UserProfile? @relation("AcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, acceptedAt])
+  @@index([email])
+}
+
+model Board {
+  id               String          @id @default(cuid())
+  workspaceId      String
+  name             String
+  description      String          @default("")
+  visibility       BoardVisibility @default(WORKSPACE)
+  /// Durable checkpoint of the canvas (BoardDocument JSON). Liveblocks Storage is the live copy.
+  document         Json
+  documentRevision Int             @default(0)
+  nodeCount        Int             @default(0)
+  /// Unguessable token for read-only share links; null when sharing is off.
+  shareToken       String?         @unique
+  createdById      String
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  workspace    Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy    UserProfile         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  permissions  BoardPermission[]
+  joinRequests JoinRequest[]
+  snapshots    BoardSnapshot[]
+  comments     Comment[]
+  decisions    TechnicalDecision[]
+  activities   Activity[]
+
+  @@index([workspaceId, updatedAt])
+  @@index([createdById])
+}
+
+model BoardPermission {
+  id        String    @id @default(cuid())
+  boardId   String
+  userId    String
+  role      BoardRole
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  board Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, userId])
+  @@index([userId])
+}
+
+model BoardSnapshot {
+  id          String   @id @default(cuid())
+  boardId     String
+  name        String
+  description String   @default("")
+  document    Json
+  nodeCount   Int
+  edgeCount   Int
+  createdById String
+  createdAt   DateTime @default(now())
+
+  board     Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdBy UserProfile @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([boardId, createdAt(sort: Desc)])
+}
+
+model Comment {
+  id           String    @id @default(cuid())
+  boardId      String
+  /// Canvas node the thread is attached to, if any. Nodes live in the board document.
+  nodeId       String?
+  body         String
+  authorId     String
+  resolvedAt   DateTime?
+  resolvedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  board      Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  author     UserProfile    @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  resolvedBy UserProfile?   @relation("CommentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  replies    CommentReply[]
+
+  @@index([boardId, createdAt])
+  @@index([boardId, nodeId])
+}
+
+model CommentReply {
+  id        String   @id @default(cuid())
+  commentId String
+  body      String
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  comment Comment     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  author  UserProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([commentId, createdAt])
+}
+
+model TechnicalDecision {
+  id            String         @id @default(cuid())
+  boardId       String
+  title         String
+  question      String         @default("")
+  context       String         @default("")
+  alternatives  String[]
+  decision      String         @default("")
+  reasoning     String         @default("")
+  status        DecisionStatus @default(PROPOSED)
+  linkedNodeIds String[]
+  createdById   String
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  board        Board                 @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdBy    UserProfile           @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  contributors DecisionContributor[]
+
+  @@index([boardId, updatedAt])
+}
+
+model DecisionContributor {
+  decisionId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  decision TechnicalDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  user     UserProfile       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([decisionId, userId])
+  @@index([userId])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  workspaceId String
+  boardId     String?
+  actorId     String
+  type        String
+  /// Small, non-sensitive context (names at the time of the event).
+  meta        Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  board     Board?      @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  actor     UserProfile @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([boardId, createdAt(sort: Desc)])
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  userId      String
+  workspaceId String?
+  type        String
+  title       String
+  body        String    @default("")
+  href        String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace?  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+/// Request counters for API rate limiting, one row per user (or IP) per route and limit.
+/// Kept in Postgres so every serverless instance shares the same counts.
+model RateLimit {
+  key          String   @id
+  hits         Int
+  windowEndsAt DateTime
+
+  @@index([windowEndsAt])
+}

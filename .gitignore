@@ -1,0 +1,38 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Generated Prisma client
+packages/database/src/generated/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+apps/*/.env
+apps/*/.env.*
+!apps/*/.env.example
+
+# Clerk keyless temp keys
+.clerk/
+
+# Test artifacts
+playwright-report/
+test-results/
+blob-report/
+apps/web/e2e/.auth/
+.playwright-mcp/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+# Vercel CLI project links
+.vercel

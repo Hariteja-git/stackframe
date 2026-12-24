@@ -1,0 +1,10 @@
+{
+  "name": "@stackframe/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript settings for Stackframe's Node packages.",
+  "files": ["tsconfig.node.json"],
+  "exports": {
+    "./tsconfig.node.json": "./tsconfig.node.json"
+  }
+}

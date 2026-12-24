@@ -1,0 +1,21 @@
+# Local PostgreSQL for development and tests. Production uses Prisma Postgres.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stackframe
+      POSTGRES_PASSWORD: stackframe
+      POSTGRES_DB: stackframe
+    ports:
+      - "5433:5432"
+    volumes:
+      - stackframe-pg:/var/lib/postgresql/data
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stackframe"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  stackframe-pg:
