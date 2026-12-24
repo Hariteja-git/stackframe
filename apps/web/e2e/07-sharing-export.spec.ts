@@ -51,7 +51,11 @@ test("export the board as Mermaid", async ({ page, context, baseURL, request }) 
   expect(source).toContain("Web");
   expect(source).toContain("main");
 
+  // Reopen only once the first menu has finished closing; a click during its close
+  // animation is swallowed (seen on slower CI machines).
+  await expect(page.getByRole("menu")).toBeHidden();
   await page.getByTestId("export-menu").click();
+  await expect(page.getByRole("menu")).toBeVisible();
   const png = page.waitForEvent("download");
   await page.getByRole("menuitem", { name: /PNG/ }).click();
   expect((await png).suggestedFilename()).toMatch(/\.png$/);
