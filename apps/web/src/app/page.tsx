@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HeroCanvas } from "@/components/marketing/hero-canvas";
-import { BoardContents, Details, HowItWorks, PricingSummary } from "@/components/marketing/sections";
+import { BoardContents, Details, HowItWorks } from "@/components/marketing/sections";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site-header";
 import { Button } from "@/components/ui/button";
 
@@ -39,7 +39,6 @@ export default function LandingPage() {
       <BoardContents />
       <HowItWorks />
       <Details />
-      <PricingSummary />
       <SiteFooter />
     </div>
   );

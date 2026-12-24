@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { RELATIONS, RELATION_LABELS, type Relation } from "@stackframe/shared";
 import { NODE_META, NODE_ORDER, RELATION_STYLES } from "@/components/canvas/node-meta";
-import { Button } from "@/components/ui/button";
 
 const RELATION_MEANING: Record<Relation, string> = {
   calls: "A synchronous request that waits for an answer.",
@@ -146,34 +144,6 @@ export function Details() {
           </div>
         ))}
       </dl>
-    </section>
-  );
-}
-
-export function PricingSummary({ headingLevel = 2 }: { headingLevel?: 1 | 2 }) {
-  const Heading = headingLevel === 1 ? "h1" : "h2";
-  return (
-    <section id="pricing" className="mx-auto max-w-[1240px] px-5 py-24 sm:px-8">
-      <div className="grid gap-12 rounded-[16px] border border-ink bg-surface p-8 sm:p-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-        <div>
-          <Heading className="font-display text-[40px] leading-[1.05] font-semibold tracking-[-0.03em] text-ink sm:text-[48px]">Free while in early access.</Heading>
-          <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-graphite">
-            Stackframe has no paid plans yet and no billing at all, so there&apos;s nothing to upgrade to and no card to enter. Every workspace
-            gets every feature.
-          </p>
-          <Button asChild size="lg" className="mt-8 h-11 px-5 text-[15px]">
-            <Link href="/sign-up">Start a board</Link>
-          </Button>
-        </div>
-        <div>
-          <h3 className="text-[15px] font-semibold text-ink">The limits that do exist</h3>
-          <ul className="mt-3 divide-y divide-rule border-y border-rule text-[14.5px] text-graphite">
-            <li className="py-3">Up to 2,000 nodes and 5,000 connections on a board.</li>
-            <li className="py-3">Invitation links expire after 7 days and work only for the email they were made for.</li>
-            <li className="py-3">Version history keeps every named snapshot. Nothing is pruned.</li>
-          </ul>
-        </div>
-      </div>
     </section>
   );
 }

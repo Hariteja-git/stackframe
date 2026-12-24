@@ -19,9 +19,6 @@ export function SiteHeader() {
         <Link href="/#how" className="hover:text-ink">
           How it works
         </Link>
-        <Link href="/pricing" className="hover:text-ink">
-          Pricing
-        </Link>
       </nav>
       <div className="ml-auto flex items-center gap-2">
         {isLoaded && isSignedIn ? (
@@ -50,9 +47,6 @@ export function SiteFooter() {
         <Wordmark className="[&_span]:text-[16px]" />
         <span>Where software takes shape.</span>
         <nav className="ml-auto flex gap-5" aria-label="Footer">
-          <Link href="/pricing" className="hover:text-ink">
-            Pricing
-          </Link>
           <Link href="/sign-in" className="hover:text-ink">
             Sign in
           </Link>
