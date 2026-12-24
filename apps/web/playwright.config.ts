@@ -9,6 +9,8 @@ import { defineConfig, devices } from "@playwright/test";
  * workspaces, so runs don't depend on each other or need a database reset.
  */
 const webUrl = process.env.E2E_WEB_URL ?? "http://localhost:3000";
+const apiUrl = process.env.E2E_API_URL ?? "http://localhost:4000";
+const root = path.resolve(__dirname, "../..");
 
 export default defineConfig({
   testDir: "./e2e",
@@ -28,11 +30,24 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, testIgnore: /mobile\.spec/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
   ],
-  webServer: {
-    command: "npm run dev",
-    cwd: path.resolve(__dirname, "../.."),
-    url: webUrl,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  // Locally, already-running dev servers are reused. Otherwise (CI) both are started here, and
+  // the run waits for each. The API runs compiled, without a file watcher: `node --watch` can
+  // crash on Linux when the compiler rewrites files while it is still loading them.
+  webServer: [
+    {
+      command: "npm run build -w @stackframe/api && npm run start -w @stackframe/api",
+      cwd: root,
+      url: `${apiUrl}/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "pipe",
+    },
+    {
+      command: "npm run dev -w @stackframe/web",
+      cwd: root,
+      url: webUrl,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
 });

@@ -23,7 +23,7 @@ npm run dev
 
 ## Environment
 
-Everything is read from the **root `.env`**. The web app loads it through `@next/env` in `next.config.ts`; the API loads it with Node's `--env-file-if-exists`. Both validate on start-up with Zod and print the missing variable and where to get it.
+Everything is read from the **root `.env`**. The web app loads it through `@next/env` in `next.config.ts`; the API loads it at start-up in `src/main.ts` (skipped when there's no file, as in CI and Docker). Both validate on start-up with Zod and print the missing variable and where to get it.
 
 | Variable | Used by | Required | Notes |
 | --- | --- | --- | --- |
