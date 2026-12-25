@@ -7,7 +7,7 @@ Stackframe deploys to **Vercel only**, from this one repository, as two Vercel p
 | `stackframe-web` | `apps/web` | The Next.js site and app |
 | `stackframe-api` | `apps/api` | The NestJS API, as one Vercel Function |
 
-Both build from the same commit on every push. The database is **Prisma Postgres**; sign-in is **Clerk**; realtime is **Liveblocks**. All four have free plans. Vercel's Hobby plan is for personal, non-commercial use; a commercial product needs Vercel Pro.
+Both build from the same commit on every push. Both run in Vercel's Singapore region (`"regions": ["sin1"]` in each `vercel.json`), next to the database, because most users are in South and Southeast Asia. Change both and the database region together; a function far from its database pays that distance on every query. The database is **Prisma Postgres**; sign-in is **Clerk**; realtime is **Liveblocks**. All four have free plans. Vercel's Hobby plan is for personal, non-commercial use; a commercial product needs Vercel Pro.
 
 Nothing in this repository has been deployed yet. Follow these steps in order.
 
@@ -24,7 +24,7 @@ Vercel deploys from a Git repository. Create a repository on GitHub (private is 
 
 ## 2. Create the database (Prisma Postgres)
 
-1. Sign in at [console.prisma.io](https://console.prisma.io) and create a project with a Postgres database. Pick the region closest to where Vercel will run the API (Vercel's default is Washington, D.C., `iad1`).
+1. Sign in at [console.prisma.io](https://console.prisma.io) and create a project with a Postgres database. Pick the same region the functions run in (`sin1`, Singapore, as configured). From the CLI: `vercel integration add prisma/prisma-postgres --meta region=sin1 --billing-plan free`.
 2. Copy the **direct connection string**. It starts with `postgres://` and points at `db.prisma.io`. This is `DATABASE_URL`.
 
 You don't need to run migrations yourself: the first production deploy of the API applies them.

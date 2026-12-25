@@ -3,6 +3,14 @@
   "framework": null,
   "installCommand": "cd ../.. && npm ci",
   "buildCommand": "node ../../scripts/vercel-build.mjs api",
+  "regions": [
+    "sin1"
+  ],
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
 }
