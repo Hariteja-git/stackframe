@@ -20,7 +20,7 @@ export default function WorkspaceOverview() {
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:py-10">
       <PageHeader
         title={firstName ? `Hello, ${firstName}` : workspace.name}
-        description={`${workspace.name} · ${workspace.memberCount} member${workspace.memberCount === 1 ? "" : "s"}`}
+        description={`${workspace.name} · ${workspace.memberCount} member${workspace.memberCount === 1 ? "" : "s"} · ${workspace.onlineCount} online`}
         actions={<NewBoardButton workspace={workspace} />}
       />
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_320px]">

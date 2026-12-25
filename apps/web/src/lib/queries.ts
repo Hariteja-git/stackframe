@@ -68,7 +68,8 @@ function useInvalidate() {
 
 export function useMe() {
   const api = useApi();
-  return useQuery({ queryKey: keys.me, queryFn: () => api<MeResponse>("/me") });
+  // Refreshed every half minute so member and online counts stay current.
+  return useQuery({ queryKey: keys.me, queryFn: () => api<MeResponse>("/me"), refetchInterval: 30_000 });
 }
 
 export function useWorkspace(id: string) {
@@ -118,6 +119,7 @@ export function useMembers(workspaceId: string) {
   return useQuery({
     queryKey: keys.members(workspaceId),
     queryFn: () => api<MemberSummary[]>(`/workspaces/${workspaceId}/members`),
+    refetchInterval: 20_000,
   });
 }
 

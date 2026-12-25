@@ -22,6 +22,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth/session-context";
 import { lastWorkspace } from "@/lib/last-workspace";
+import { useGoOffline } from "@/lib/presence";
 import { useMarkNotificationsRead, useMe, useNotifications } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -143,6 +144,7 @@ function AccountMenu() {
   const me = useMe();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const goOffline = useGoOffline();
   const user = me.data?.user;
   if (!user) return <Skeleton className="h-8 w-full" />;
   return (
@@ -167,6 +169,7 @@ function AccountMenu() {
         )}
         <DropdownMenuItem
           onSelect={async () => {
+            await goOffline();
             await session.signOut();
             queryClient.clear();
             router.replace("/");

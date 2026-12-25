@@ -22,6 +22,8 @@ import { LiveblocksService } from "../liveblocks/liveblocks.service.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** An open tab sends a heartbeat every 45 seconds; two missed beats and the member shows as offline. */
+export const PRESENCE_WINDOW_MS = 100_000;
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -51,6 +53,14 @@ export class WorkspacesService {
       orderBy: { createdAt: "asc" },
       include: { workspace: { include: { _count: { select: { members: true, boards: true } } } } },
     });
+    const online = memberships.length
+      ? await this.prisma.client.workspaceMember.groupBy({
+          by: ["workspaceId"],
+          where: { workspaceId: { in: memberships.map((m) => m.workspaceId) }, user: { onlineUntil: { gt: new Date() } } },
+          _count: { _all: true },
+        })
+      : [];
+    const onlineBy = new Map(online.map((o) => [o.workspaceId, o._count._all]));
     return memberships.map((m) => ({
       id: m.workspace.id,
       name: m.workspace.name,
@@ -58,6 +68,7 @@ export class WorkspacesService {
       type: m.workspace.type,
       role: m.role,
       memberCount: m.workspace._count.members,
+      onlineCount: onlineBy.get(m.workspaceId) ?? 0,
       boardCount: m.workspace._count.boards,
       createdAt: m.workspace.createdAt.toISOString(),
     }));
@@ -113,12 +124,36 @@ export class WorkspacesService {
     await this.access.requireWorkspace(userId, workspaceId, "members.view");
     const rows = await this.prisma.client.workspaceMember.findMany({
       where: { workspaceId },
-      include: { user: { select: userSelect } },
+      include: { user: { select: { ...userSelect, lastSeenAt: true, onlineUntil: true } } },
     });
+    const now = Date.now();
     const rank: Record<WorkspaceRole, number> = { OWNER: 0, ADMIN: 1, EDITOR: 2, VIEWER: 3 };
     return rows
       .sort((a, b) => rank[a.role] - rank[b.role] || a.user.name.localeCompare(b.user.name))
-      .map((m) => ({ userId: m.userId, role: m.role, joinedAt: m.createdAt.toISOString(), user: userSummary(m.user) }));
+      .map((m) => ({
+        userId: m.userId,
+        role: m.role,
+        joinedAt: m.createdAt.toISOString(),
+        user: userSummary(m.user),
+        online: (m.user.onlineUntil?.getTime() ?? 0) > now,
+        lastActiveAt: m.user.lastSeenAt?.toISOString() ?? null,
+      }));
+  }
+
+  // ── Presence ───────────────────────────────────────────────────────────────
+
+  /** Heartbeat from an open app tab: marks the caller online for the presence window. */
+  async heartbeat(userId: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.client.userProfile.update({
+      where: { id: userId },
+      data: { lastSeenAt: now, onlineUntil: new Date(now.getTime() + PRESENCE_WINDOW_MS) },
+    });
+  }
+
+  /** Signing out ends presence straight away instead of waiting for the window to lapse. */
+  async goOffline(userId: string): Promise<void> {
+    await this.prisma.client.userProfile.update({ where: { id: userId }, data: { onlineUntil: null } });
   }
 
   async changeRole(actor: UserProfile, workspaceId: string, targetUserId: string, nextRole: WorkspaceRole): Promise<MemberSummary[]> {

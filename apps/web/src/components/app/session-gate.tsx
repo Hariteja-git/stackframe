@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { BrandMark } from "@/components/brand";
 import { useSession } from "@/lib/auth/session-context";
+import { PresenceHeartbeat } from "@/lib/presence";
 
 export function AppSplash() {
   return (
@@ -22,5 +23,10 @@ export function ClientSessionGate({ children }: { children: ReactNode }) {
     if (isLoaded && !isSignedIn) router.replace("/sign-in");
   }, [isLoaded, isSignedIn, router]);
   if (!isLoaded || !isSignedIn) return <AppSplash />;
-  return <>{children}</>;
+  return (
+    <>
+      <PresenceHeartbeat />
+      {children}
+    </>
+  );
 }

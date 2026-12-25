@@ -52,6 +52,10 @@ model UserProfile {
   name      String
   imageUrl  String?
   syncedAt  DateTime @default(now())
+  /// Last heartbeat from an open app tab. Shown as "last active".
+  lastSeenAt  DateTime?
+  /// Online while this is in the future: each heartbeat extends it, signing out clears it.
+  onlineUntil DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

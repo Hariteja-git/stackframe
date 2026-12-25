@@ -31,6 +31,8 @@ export interface WorkspaceSummary {
   type: WorkspaceType;
   role: WorkspaceRole;
   memberCount: number;
+  /** Members with an app tab open right now (heartbeat within the presence window). */
+  onlineCount: number;
   boardCount: number;
   createdAt: string;
 }
@@ -40,6 +42,9 @@ export interface MemberSummary {
   role: WorkspaceRole;
   joinedAt: string;
   user: UserSummary;
+  online: boolean;
+  /** Last heartbeat, or null if they have not opened the app since presence was added. */
+  lastActiveAt: string | null;
 }
 
 export interface InvitationSummary {

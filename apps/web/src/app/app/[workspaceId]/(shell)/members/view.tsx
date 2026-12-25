@@ -17,7 +17,7 @@ import {
 } from "@stackframe/shared";
 import { CopyField, JoinLinkCard, WaitingList } from "@/components/app/waiting-room";
 import { PageHeader } from "@/components/app/workspace-shell";
-import { ErrorState, formatDate, UserAvatar } from "@/components/common";
+import { ErrorState, formatDate, timeAgo, UserAvatar } from "@/components/common";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -138,7 +138,12 @@ function MemberRow({ member, workspace, meId }: { member: MemberSummary; workspa
 
   return (
     <li className="flex flex-wrap items-center gap-3 py-3" data-testid="member-row">
-      <UserAvatar user={member.user} size={32} />
+      <span className="relative shrink-0">
+        <UserAvatar user={member.user} size={32} />
+        {member.online && (
+          <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-surface bg-success" aria-hidden="true" />
+        )}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14px] font-medium text-ink">
           {member.user.name}
@@ -146,6 +151,15 @@ function MemberRow({ member, workspace, meId }: { member: MemberSummary; workspa
         </p>
         <p className="truncate text-[12.5px] text-graphite">
           {member.user.email} · joined {formatDate(member.joinedAt)}
+        </p>
+        <p className="truncate text-[12.5px] text-graphite" data-testid="member-presence">
+          {member.online ? (
+            <span className="font-medium text-success">Online now</span>
+          ) : member.lastActiveAt ? (
+            `Last active ${timeAgo(member.lastActiveAt)}`
+          ) : (
+            "Offline"
+          )}
         </p>
       </div>
       {editable ? (
@@ -267,7 +281,9 @@ export default function MembersPage() {
       )}
       <section aria-labelledby="members-heading">
         <h2 id="members-heading" className="text-[15px] font-semibold text-ink">
-          {members.data ? `${members.data.length} member${members.data.length === 1 ? "" : "s"}` : "Members"}
+          {members.data
+            ? `${members.data.length} member${members.data.length === 1 ? "" : "s"} · ${members.data.filter((m) => m.online).length} online`
+            : "Members"}
         </h2>
         {members.isLoading && <Skeleton className="mt-3 h-24" />}
         {members.error && <ErrorState error={members.error} onRetry={() => members.refetch()} />}

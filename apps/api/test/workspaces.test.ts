@@ -171,3 +171,55 @@ describe("invitations and membership", () => {
     expect((await bob.get(`/workspaces/${ws.id}`)).status).toBe(404);
   });
 });
+
+describe("presence", () => {
+  async function addMember(owner: ReturnType<typeof as>, member: ReturnType<typeof as>, workspaceId: string) {
+    const invite = await owner.post(`/workspaces/${workspaceId}/invitations`, { email: member.email, role: "EDITOR" });
+    const token = (invite.body.url as string).split("/invite/")[1]!;
+    expect((await member.post("/invitations/accept", { token })).status).toBe(201);
+  }
+  const presenceOf = async (viewer: ReturnType<typeof as>, workspaceId: string, name: string) => {
+    const members = (await viewer.get(`/workspaces/${workspaceId}/members`)).body as {
+      user: { name: string };
+      online: boolean;
+      lastActiveAt: string | null;
+    }[];
+    return members.find((m) => m.user.name === name)!;
+  };
+
+  it("shows members online while they send heartbeats and offline once they sign out", async () => {
+    const ada = as(ctx.app, "Ada");
+    const bob = as(ctx.app, "Bob");
+    const ws = await createWorkspace(ada);
+    await addMember(ada, bob, ws.id);
+
+    // Membership alone is not presence.
+    expect(await presenceOf(ada, ws.id, "Bob")).toMatchObject({ online: false, lastActiveAt: null });
+    expect((await ada.get("/me")).body.workspaces[0]).toMatchObject({ memberCount: 2, onlineCount: 0 });
+
+    expect((await bob.post("/me/presence")).status).toBe(204);
+    expect((await presenceOf(ada, ws.id, "Bob")).online).toBe(true);
+    expect((await ada.get("/me")).body.workspaces[0]).toMatchObject({ memberCount: 2, onlineCount: 1 });
+
+    expect((await bob.delete("/me/presence")).status).toBe(204);
+    const after = await presenceOf(ada, ws.id, "Bob");
+    expect(after.online).toBe(false);
+    expect(after.lastActiveAt).not.toBeNull();
+    expect((await ada.get("/me")).body.workspaces[0]).toMatchObject({ memberCount: 2, onlineCount: 0 });
+  });
+
+  it("lets presence lapse when heartbeats stop", async () => {
+    const ada = as(ctx.app, "Ada");
+    const bob = as(ctx.app, "Bob");
+    const ws = await createWorkspace(ada);
+    await addMember(ada, bob, ws.id);
+    await bob.post("/me/presence");
+    // A closed tab sends nothing; simulate the window having passed.
+    await ctx.prisma.client.userProfile.updateMany({ where: { name: "Bob" }, data: { onlineUntil: new Date(Date.now() - 1000) } });
+    expect((await presenceOf(ada, ws.id, "Bob")).online).toBe(false);
+  });
+
+  it("requires a session to report presence", async () => {
+    expect((await request(ctx.app.getHttpServer()).post("/me/presence")).status).toBe(401);
+  });
+});

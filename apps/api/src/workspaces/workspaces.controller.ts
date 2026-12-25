@@ -36,6 +36,18 @@ export class WorkspacesController {
     return { user: userSummary(user), workspaces: await this.workspaces.listForUser(user.id) };
   }
 
+  @Post("me/presence")
+  @HttpCode(204)
+  async heartbeat(@CurrentUser() user: UserProfile) {
+    await this.workspaces.heartbeat(user.id);
+  }
+
+  @Delete("me/presence")
+  @HttpCode(204)
+  async goOffline(@CurrentUser() user: UserProfile) {
+    await this.workspaces.goOffline(user.id);
+  }
+
   @Post("workspaces")
   @RateLimit({ limit: 10, ttl: 60_000 })
   create(@CurrentUser() user: UserProfile, @Body(zod(createWorkspaceSchema)) body: z.infer<typeof createWorkspaceSchema>) {
