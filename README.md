@@ -2,6 +2,8 @@
 
 **Where software takes shape.** A collaborative canvas for software architecture: map services, databases, APIs, queues, external providers and clients; connect them with typed relationships; discuss them in place; record the decisions behind them; and keep a named version history.
 
+New to the code (person or coding agent)? Start with **[AGENTS.md](AGENTS.md)**: the whole project context in one file, including the database schema, API routes, environment and deployment.
+
 ## What's in the box
 
 - **Canvas** (React Flow): eight node kinds with their own shapes and fields, six visually distinct relationship types, drag-and-drop and keyboard creation, multi-select, resize, duplicate, copy/paste, undo/redo, search (Ctrl+K), context menus, minimap, zoom/fit, and a property inspector.
